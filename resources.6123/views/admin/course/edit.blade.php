@@ -1,0 +1,141 @@
+@extends('admin.layouts.admin')
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="{{ asset('vendor/laravel-filemanager/js/lfm.js') }}"></script>
+<script src="{{ asset('vendor/laravel-filemanager/js/stand-alone-button.js') }}"></script>
+@section('content')
+<div class="card mt-4">
+    <div class="card-header card-header-bg text-white">
+        <h6 class="d-flex align-items-center mb-0 dt-heading">Course
+        </h6>
+    </div>
+    <div class="card-body">
+        <form
+            action="{{ isset($course) ? route('admin.customerstory.update', $course->id) : route('admin.course.store') }}"
+            method="POST" enctype="multipart/form-data">
+            @csrf
+            @if(isset($course))
+            @method('PUT')
+            @endif
+            @if ($errors->any())
+            <div class="alert alert-danger">
+                <ul>
+                    @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+            @endif
+            <div class="row">
+
+                <div class="tab-content mt-3" id="languageTabContent">
+
+                    <div class="tab-pane fade show {{'en' ? 'active' : '' }}" id="en" role="tabpanel"><div class="form-group">
+                        <label for="type">Course Title</label>
+                        <input id="name"value="{{$customerstory->name ?? 'value="{{$course->description ?? '' }}"' }}" class="form-control" type="text" name="name">
+
+                    </div>
+                    <div class="form-group">
+                        <label for="type">Course Details</label>
+                        <textarea id="editor" value="{{$course->description ?? '' }}" class="form-control" name="description"></textarea>
+
+                    </div>
+
+
+
+
+                        <label class="form-label">Choose Customer Story</label>
+                        <select name="name" class="form-control">
+                            @foreach($customer as $customers)
+                            <option value="{{ $customers->id }}" {{ $customers->id == old('id', $customerstory->c_id) ?
+                                'selected' : ''
+                                }}>{{ $customers->name ?? '—' }}</option>
+                            @endforeach
+                        </select>
+
+                        {{-- <label class="form-label">Sequence </label>
+                        <input type="number" name="sequence"
+                            class="form-control @error('translations.en.name') is-invalid @enderror"
+                            value="{{$store->sequence ?? '' }}">
+                        @error('translations.en.name')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                        @enderror --}}
+
+                        <label class="form-label mt-2">{{ __('cms.categories.image') }} </label>
+                        <div class="custom-file">
+                            <div class="input-group">
+                                <span class="input-group-btn">
+                                    <a id="lfm" data-input="thumbnail" data-preview="holder"
+                                        class="btn btn-primary text-white">
+                                        <i class="fa fa-picture-o"></i> Choose
+                                    </a>
+                                </span>
+                                <input id="thumbnail" class="form-control" type="text" name="image"
+                                    value="{{$customerstory->url ?? '' }}">
+                            </div>
+                            {{-- <div id="holder" style="margin-top:15px;max-height:100px;"><img id="logo_preview_img"
+                                    src="{{$customerstory->url ?? '' }}" alt="selected image" class="img-thumbnail"
+                                    width="100"></div> --}}
+
+
+                        </div>
+
+                    </div>
+
+                    {{-- <div class="col-md-6">
+                        <div class="form-group">
+                            <label for="logo_url">{{ __('cms.brands.logo') }}</label>
+                            <div class="custom-file">
+                                <label class="btn btn-primary" for="logo_file">{{ __('cms.brands.choose_file')
+                                    }}</label>
+                                <input type="file" name="logo_url" accept="image/*" class="form-control d-none"
+                                    id="logo_file">
+                            </div>
+                            <div class="mt-2" id="logo_preview" style="display:none;">
+                                <img id="logo_preview_img" src="" alt="selected logo" class="img-thumbnail" width="100">
+                            </div>
+                            @error('logo_url')
+                            <div class="alert alert-danger">{{ $message }}</div>
+                            @enderror
+                        </div>
+                    </div> --}}
+                </div>
+                <button type="submit" class="mt-3 btn btn-primary">Update</button>
+        </form>
+    </div>
+</div>
+<script>
+    $('#lfm').filemanager('image',"{{env('APP_URL') }}");
+</script>
+@endsection
+@section('js')
+<script>
+    // Add an event listener to the file input field for detecting changes
+    document.getElementById('logo_file').addEventListener('change', function(event) {
+        var file = event.target.files[0];
+        var previewElement = document.getElementById('logo_preview');
+        var previewImage = document.getElementById('logo_preview_img');
+
+        if (file) {
+            var reader = new FileReader();
+            reader.onload = function(e) {
+                previewElement.style.display = 'block';
+                previewImage.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        } else {
+            previewElement.style.display = 'none';
+        }
+    });
+</script>
+<script src="https://cdn.ckeditor.com/ckeditor5/36.0.1/classic/ckeditor.js"></script>
+<script>
+    // Select all elements with the class 'ck-editor-multi-languages' and apply CKEditor to each
+    document.querySelectorAll('.ck-editor-multi-languages').forEach((element) => {
+        ClassicEditor
+            .create(element)
+            .catch(error => {
+                console.error(error);
+            });
+    });
+</script>
+@endsection
