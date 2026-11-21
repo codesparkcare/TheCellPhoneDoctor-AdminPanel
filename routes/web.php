@@ -45,10 +45,14 @@ use App\Http\Controllers\Admin\CustomerStoryController;
 
 /* require base_path('routes/store.php'); */
 
-Route::get('/login', function () {
-    return view('admin.auth.login');
+Route::get('/home', function () {
+    return redirect()->route('admin.dashboard');
 });
+
 Route::get('/', function () {
+    if (auth()->check()) {
+        return redirect()->route('admin.dashboard');
+    }
     return view('admin.auth.login');
 });
 
