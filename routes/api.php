@@ -31,6 +31,7 @@ Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
 
 Route::prefix('customer')->group(function () {
 
+    Route::post('check-user', [CustomerAuthController::class, 'checkUser']);
     Route::post('login', [CustomerAuthController::class, 'login']);
     Route::get('story', [CustomerAuthController::class, 'getStory']);
 

@@ -14,29 +14,54 @@ use Illuminate\Support\Facades\Storage;
 
 class CustomerAuthController extends Controller
 {
+    public function checkUser(Request $request)
+    {
+        $phone = $request->phone;
+        if (empty($phone)) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Phone number is required'
+            ], 400);
+        }
+
+        $customer = Customer::where('phone', $phone)->first();
+
+        if ($customer && !empty($customer->name)) {
+            return response()->json([
+                'status' => true,
+                'exists' => true,
+                'name' => $customer->name,
+                'type' => 'existing_user'
+            ]);
+        }
+
+        return response()->json([
+            'status' => true,
+            'exists' => false,
+            'name' => '',
+            'type' => 'new_user'
+        ]);
+    }
+
     public function register(Request $request)
     {
         $validator = Validator::make($request->all(), [
             'name' => 'required|string|max:255',
-            'email' => 'required|string|email',
-            //'password' => 'required|string|min:6|confirmed',
+            'email' => 'nullable|string|email',
         ]);
 
         if ($validator->fails()) {
             return response()->json(['errors' => $validator->errors()], 422);
         }
         $phone = $request->user()->phone;
-        $customer = Customer::where('phone', $phone)->first();
 
         $customer = Customer::updateOrCreate(['phone' => $phone], [
             'name' => $request->name,
-            'email' => $request->email,
-            'address' => $request->address,
+            'email' => $request->email ?? '',
+            'address' => $request->address ?? '',
             'password' => '',
             'status' => 'active',
         ]);
-
-
 
         return response()->json([
             'message' => 'Profile Updated successful',
@@ -46,18 +71,24 @@ class CustomerAuthController extends Controller
 
     public function login(Request $request)
     {
+        $phone = $request->phone;
+        $name = trim($request->name ?? '');
 
-        $customer = Customer::where('phone', $request->phone)->first();
+        $customer = Customer::where('phone', $phone)->first();
         $type = 'existing_user';
         if (empty($customer)) {
             $customer = Customer::create([
-                'name' => '',
-                'email' => '',
+                'name' => $name,
+                'email' => $request->email ?? '',
                 'password' => '',
-                'phone' => $request->phone,
+                'phone' => $phone,
                 'status' => 'active',
             ]);
             $type = 'new_user';
+        } else {
+            if (!empty($name) && empty($customer->name)) {
+                $customer->update(['name' => $name]);
+            }
         }
         if ($request->otp == 0) {
             return response()->json(['message' => 'Invalid credentials'], 401);
