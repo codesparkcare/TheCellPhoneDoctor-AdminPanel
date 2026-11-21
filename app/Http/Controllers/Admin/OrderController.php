@@ -109,7 +109,7 @@ class OrderController extends Controller
         $order = Order::where('orders.id', $id)
             ->join('customers', 'orders.customer_id', '=', 'customers.id')
             ->leftJoin('store', 'orders.store_id', '=', 'store.id') // plural
-            ->select('orders.*', 'customers.name', 'store.title as storename') // column 'name'
+            ->select('orders.*', 'customers.name', 'customers.phone', 'customers.email', 'store.title as storename') // column 'name'
             ->first();
 
 

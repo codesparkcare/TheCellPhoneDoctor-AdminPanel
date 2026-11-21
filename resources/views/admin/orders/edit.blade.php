@@ -33,19 +33,35 @@
                         <input class="form-control" type="text" value="{{$order->name}}">
                     </div>
                     <div class="mb-3">
+                        <label class="form-label">Customer Phone</label>
+                        <input class="form-control" type="text" value="{{$order->phone ?? ''}}">
+                    </div>
+                    @if(!empty($order->email))
+                    <div class="mb-3">
+                        <label class="form-label">Customer Email</label>
+                        <input class="form-control" type="text" value="{{$order->email}}">
+                    </div>
+                    @endif
+                    <div class="mb-3">
                         <label class="form-label">Pick up Address({{$order->pickup_type ?? 'Home'}})</label>
                         <textarea class="form-control" type="text" value="{{$order->pickup_address}}">{{$order->pickup_address}}</textarea>
-                        <a href="https://www.google.com/maps/search/?api=1&query={{$order->pickup_map}}" target="_blank">Show on Google Maps</a>
+                        @if(!empty($order->pickup_map))
+                        <a href="https://www.google.com/maps/search/?api=1&query={{$order->pickup_map}}" target="_blank" class="d-inline-block mt-1 text-primary fw-bold"><i class="bi bi-geo-alt-fill me-1"></i>Show on Google Maps</a>
+                        @endif
                     </div>
                     <div class="mb-3">
                         <label class="form-label">Delivery Address({{$order->delivery_type ?? 'Home'}} )</label>
                         <textarea class="form-control" type="text" value="{{$order->delivery_address}}">{{$order->delivery_address}}</textarea>
-                        <a href="https://www.google.com/maps/search/?api=1&query={{$order->delivery_map}}" target="_blank">Show on Google Maps</a>
+                        @if(!empty($order->delivery_map))
+                        <a href="https://www.google.com/maps/search/?api=1&query={{$order->delivery_map}}" target="_blank" class="d-inline-block mt-1 text-primary fw-bold"><i class="bi bi-geo-alt-fill me-1"></i>Show on Google Maps</a>
+                        @endif
                     </div>
                     <div class="mb-3">
                         <label class="form-label">Door Step Delivery({{$order->doorstep_type ?? 'Home'}})</label>
                         <textarea class="form-control" type="text" value="{{$order->door_location_address}}">{{$order->door_location_address}}</textarea>
-                        <a href="https://www.google.com/maps/search/?api=1&query={{$order->door_location_map}}" target="_blank">Show on Google Maps</a>
+                        @if(!empty($order->door_location_map))
+                        <a href="https://www.google.com/maps/search/?api=1&query={{$order->door_location_map}}" target="_blank" class="d-inline-block mt-1 text-primary fw-bold"><i class="bi bi-geo-alt-fill me-1"></i>Show on Google Maps</a>
+                        @endif
                     </div>
                 </div>
 

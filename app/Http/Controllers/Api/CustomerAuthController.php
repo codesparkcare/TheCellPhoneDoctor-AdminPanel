@@ -73,21 +73,34 @@ class CustomerAuthController extends Controller
     {
         $phone = $request->phone;
         $name = trim($request->name ?? '');
+        $email = trim($request->email ?? '');
+        $address = trim($request->address ?? '');
 
         $customer = Customer::where('phone', $phone)->first();
         $type = 'existing_user';
         if (empty($customer)) {
             $customer = Customer::create([
                 'name' => $name,
-                'email' => $request->email ?? '',
+                'email' => $email,
+                'address' => $address,
                 'password' => '',
                 'phone' => $phone,
                 'status' => 'active',
             ]);
             $type = 'new_user';
         } else {
+            $updateData = [];
             if (!empty($name) && empty($customer->name)) {
-                $customer->update(['name' => $name]);
+                $updateData['name'] = $name;
+            }
+            if (!empty($email) && empty($customer->email)) {
+                $updateData['email'] = $email;
+            }
+            if (!empty($address) && empty($customer->address)) {
+                $updateData['address'] = $address;
+            }
+            if (!empty($updateData)) {
+                $customer->update($updateData);
             }
         }
         if ($request->otp == 0) {
