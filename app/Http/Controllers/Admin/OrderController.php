@@ -28,6 +28,7 @@ use Illuminate\Support\Str;
 use App\Imports\ProductImport;
 use Maatwebsite\Excel\Facades\Excel;
 use App\Models\ProductVariant;
+use Carbon\Carbon;
 
 class OrderController extends Controller
 {
@@ -38,30 +39,28 @@ class OrderController extends Controller
 
     public function getData(Request $request)
     {
-        // $status = explode('?', $_SERVER['HTTP_REFERER']);
-        // if (!empty($status)) {
-        //     $query = Order::query()->where('status', $status)->latest();
-        // } else {
-        //  $query = Order::query()->latest();
-        // }
-        if ($request->user()->role == 'staff') {
-            $storeId = Vendor::where('email', $request->user()->email)->select('store')->get()->first();
-            $query = Order::query()
-                ->where('orders.store_id', $storeId->store)
-                ->join('customers', 'orders.customer_id', '=', 'customers.id')
-                ->select('orders.*', 'customers.name', 'customers.phone')
-                ->latest('orders.id');
-        } elseif ($request->user()->role == 'delivery_person') {
-            $query = Order::query()
-                ->where('orders.delivery_person_id', $request->user()->id)
-                ->join('customers', 'orders.customer_id', '=', 'customers.id')
-                ->select('orders.*', 'customers.name', 'customers.phone')
-                ->latest('orders.id');
-        } else {
-            $query = Order::query()
-                ->join('customers', 'orders.customer_id', '=', 'customers.id')
-                ->select('orders.*', 'customers.name', 'customers.phone')
-                ->latest('orders.id');
+        $user = $request->user();
+
+        $query = Order::query()
+            ->join('customers', 'orders.customer_id', '=', 'customers.id')
+            ->leftJoin('store', 'orders.store_id', '=', 'store.id')
+            ->select(
+                'orders.*',
+                'customers.name',
+                'customers.phone',
+                'store.title as store_name'
+            )
+            ->latest('orders.id');
+
+        if ($user && $user->role == 'staff') {
+            $storeId = Vendor::where('email', $user->email)->value('store');
+            if ($storeId !== null) {
+                $query->where('orders.store_id', $storeId);
+            } else {
+                $query->whereRaw('1 = 0');
+            }
+        } elseif ($user && $user->role == 'delivery_person') {
+            $query->where('orders.delivery_person_id', $user->id);
         }
 
         if ($request->filled('date')) {
@@ -72,15 +71,44 @@ class OrderController extends Controller
             $query->where('orders.status', $request->status);
         }
 
-        $query = $query->get();
+        $orders = $query->get();
 
-        return DataTables::of($query)
+        $brandsByOrder = collect();
+        if ($orders->isNotEmpty()) {
+            $brandsByOrder = OrderDetail::query()
+                ->whereIn('order_details.order_id', $orders->pluck('id'))
+                ->join('products', 'order_details.product_id', '=', 'products.id')
+                ->join('brands', 'products.brand_id', '=', 'brands.id')
+                ->select('order_details.order_id', 'brands.slug as brand_name')
+                ->get()
+                ->groupBy('order_id')
+                ->map(fn ($items) => $items->pluck('brand_name')->filter()->unique()->implode(', '));
+        }
+
+        return DataTables::of($orders)
             ->addIndexColumn()
             ->addColumn('name', function (Order $order) {
                 return $order->name;
             })
             ->addColumn('order_date', function (Order $order) {
-                return $order->created_at?->format('d-m-y');
+                return $order->created_at?->format('d-m-y') ?? '-';
+            })
+            ->editColumn('service_type', function (Order $order) {
+                return filled($order->service_type) ? $order->service_type : '-';
+            })
+            ->editColumn('store_name', function (Order $order) {
+                return filled($order->store_name) ? $order->store_name : '-';
+            })
+            ->editColumn('pickup_date', function (Order $order) {
+                return $this->formatOrderDate($order->pickup_date);
+            })
+            ->editColumn('pickup_time', function (Order $order) {
+                return filled($order->pickup_time) ? $order->pickup_time : '-';
+            })
+            ->addColumn('brand', function (Order $order) use ($brandsByOrder) {
+                $brand = $brandsByOrder->get($order->id);
+
+                return filled($brand) ? $brand : '-';
             })
             ->addColumn('total_price', function (Order $order) {
                 return number_format((float) $order->total_amount, 2);
@@ -99,6 +127,19 @@ class OrderController extends Controller
             ->rawColumns(['action'])
             ->setRowId('id')
             ->make(true);
+    }
+
+    private function formatOrderDate($date): string
+    {
+        if (empty($date)) {
+            return '-';
+        }
+
+        try {
+            return Carbon::parse($date)->format('d-m-y');
+        } catch (\Throwable $e) {
+            return (string) $date;
+        }
     }
 
     public function edit($id)

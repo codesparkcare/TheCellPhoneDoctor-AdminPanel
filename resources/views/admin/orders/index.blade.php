@@ -3,6 +3,16 @@
 @section('css')
     <link rel="stylesheet" href="https://cdn.datatables.net/1.13.4/css/jquery.dataTables.min.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css">
+    <style>
+        #orders-table th,
+        #orders-table td {
+            white-space: nowrap;
+            vertical-align: middle;
+        }
+        #orders-table .order-status-select {
+            min-width: 135px;
+        }
+    </style>
 @endsection
 
 @section('content')
@@ -39,20 +49,27 @@
             </div>
         </div>
 
-        <table id="orders-table" class="table table-bordered mt-4 w-100">
-            <thead>
-                <tr>
-                    <th>{{ __('cms.orders.id') }}</th>
-                    <th>Customer Name</th>
-                    <th>Customer Phone</th>
-                    <th>{{ __('cms.orders.order_date') }}</th>
-                    <th>{{ __('cms.orders.status') }}</th>
-                    <th>{{ __('cms.orders.total_price') }}</th>
+        <div class="mt-3">
+            <table id="orders-table" class="table table-bordered w-100">
+                <thead>
+                    <tr>
+                        <th>{{ __('cms.orders.id') }}</th>
+                        <th>Customer Name</th>
+                        <th>Customer Phone</th>
+                        <th>{{ __('cms.orders.order_date') }}</th>
+                        <th>Service Type</th>
+                        <th>Store Name</th>
+                        <th>Preferred Pickup Date</th>
+                        <th>Preferred Time Slot</th>
+                        <th>Brand</th>
+                        <th>{{ __('cms.orders.status') }}</th>
+                        <th>{{ __('cms.orders.total_price') }}</th>
 
-                    <th>{{ __('cms.orders.action') }}</th>
-                </tr>
-            </thead>
-        </table>
+                        <th>{{ __('cms.orders.action') }}</th>
+                    </tr>
+                </thead>
+            </table>
+        </div>
     </div>
 </div>
 
@@ -152,6 +169,7 @@ $(document).ready(function () {
     const table = $('#orders-table').DataTable({
         processing: true,
         serverSide: true,
+        scrollX: true,
         ajax: {
             url: "{{ route('admin.orders.data') }}",
             type: 'POST',
@@ -166,6 +184,11 @@ $(document).ready(function () {
             { data: 'name', name: 'name' },
             { data: 'phone', name: 'phone' },
             { data: 'order_date', name: 'order_date', orderable: false, searchable: false },
+            { data: 'service_type', name: 'service_type' },
+            { data: 'store_name', name: 'store_name' },
+            { data: 'pickup_date', name: 'pickup_date', orderable: false },
+            { data: 'pickup_time', name: 'pickup_time' },
+            { data: 'brand', name: 'brand' },
             {
             data: 'status',
             name: 'status',
@@ -173,7 +196,7 @@ $(document).ready(function () {
             searchable: false,
                 render: function(data, type, row) {
                 var isChecked = data;
-                return `<select id="orderStatus" name="orderStatus" class="form-control" data-id="${row.id}">
+                return `<select id="orderStatus" name="orderStatus" class="form-control order-status-select" data-id="${row.id}">
                     <option value="${isChecked}">${isChecked}</option>
                     <option value="New Order"> New Order</option>
                     <option value="Accept">Accept</option>
